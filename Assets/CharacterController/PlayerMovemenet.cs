@@ -1,0 +1,82 @@
+using Unity.VisualScripting;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerMovemenet : MonoBehaviour
+{
+    [Header("Hareket Ayarları")]
+    [SerializeField] private float speed = 8f;
+    [SerializeField] private float jumpForce = 1.5f;
+    [SerializeField] private float gravity = -25f;
+
+
+    [Header("Bakis")]
+    [SerializeField] private Transform cam;
+    [SerializeField] private float sensitivity = 0.1f;
+
+
+    private CharacterController controller;
+    private float verticalSpeed;
+    private float picth;
+
+    void Start()
+    {
+        controller = GetComponent<CharacterController>();
+        Cursor.lockState = CursorLockMode.Locked;
+    }
+
+    void Update()
+    {
+        Move();
+
+        Look();
+    }
+
+
+    private void Move()
+    {
+        Keyboard kb = Keyboard.current;
+
+
+        float x = 0f;
+        float y = 0f;
+
+        if (kb.dKey.isPressed) x += 1f;
+        if (kb.aKey.isPressed) x -= 1f;
+        if (kb.wKey.isPressed) y += 1f;
+        if (kb.sKey.isPressed) y -= 1f;
+
+
+        Vector3 direction = (transform.right * x + transform.forward * y).normalized;
+
+        if(controller.isGrounded && verticalSpeed < 0)
+        {
+            verticalSpeed = -2f;
+        }
+
+        if(controller.isGrounded && kb.spaceKey.wasPressedThisFrame)
+        {
+            verticalSpeed = Mathf.Sqrt(jumpForce * -2f * gravity);
+        }
+
+        verticalSpeed += gravity * Time.deltaTime;
+
+        Vector3 velocity = direction * speed + Vector3.up * verticalSpeed;
+        controller.Move(velocity * Time.deltaTime);
+    }
+
+
+    private void Look()
+    {
+        Vector2 mouse = Mouse.current.delta.ReadValue()* sensitivity;
+
+        transform.Rotate(0, mouse.x, 0);
+
+        picth = Mathf.Clamp(picth - mouse.y, -85, 85);
+
+        cam.localRotation = Quaternion.Euler(picth, 0, 0);
+    }
+
+
+
+}
