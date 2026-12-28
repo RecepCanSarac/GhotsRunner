@@ -1,6 +1,7 @@
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class PlayerMovemenet : MonoBehaviour
 {
@@ -15,6 +16,14 @@ public class PlayerMovemenet : MonoBehaviour
     [SerializeField] private float sensitivity = 0.1f;
 
 
+    [Header("Dash")]
+    [SerializeField] float dashSpeed = 30f;
+    [SerializeField] float dashTime = .15f;
+    [SerializeField] float dashCoolDown = 1.0f;
+    private float coolDownTimer;
+    Vector3 dashDirection;
+
+    private float dashTimer;
     private CharacterController controller;
     private float verticalSpeed;
     private float picth;
@@ -30,6 +39,11 @@ public class PlayerMovemenet : MonoBehaviour
         Move();
 
         Look();
+
+        if (transform.position.y < -10)
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
     }
 
 
@@ -48,13 +62,32 @@ public class PlayerMovemenet : MonoBehaviour
 
 
         Vector3 direction = (transform.right * x + transform.forward * y).normalized;
+        coolDownTimer -= Time.deltaTime;
+        if (kb.leftShiftKey.wasPressedThisFrame && coolDownTimer <= 0)
+        {
+            dashDirection = direction;
+            if (direction == Vector3.zero)
+            {
+                dashDirection = transform.forward;
+            }
+            dashTimer = dashTime;
+            coolDownTimer = dashCoolDown;
+        }
 
-        if(controller.isGrounded && verticalSpeed < 0)
+        if (dashTimer > 0)
+        {
+            dashTimer -= Time.deltaTime;
+            verticalSpeed = 0;
+            controller.Move(dashDirection * dashSpeed * Time.deltaTime);
+            return;
+        }
+
+        if (controller.isGrounded && verticalSpeed < 0)
         {
             verticalSpeed = -2f;
         }
 
-        if(controller.isGrounded && kb.spaceKey.wasPressedThisFrame)
+        if (controller.isGrounded && kb.spaceKey.wasPressedThisFrame)
         {
             verticalSpeed = Mathf.Sqrt(jumpForce * -2f * gravity);
         }
@@ -68,7 +101,7 @@ public class PlayerMovemenet : MonoBehaviour
 
     private void Look()
     {
-        Vector2 mouse = Mouse.current.delta.ReadValue()* sensitivity;
+        Vector2 mouse = Mouse.current.delta.ReadValue() * sensitivity;
 
         transform.Rotate(0, mouse.x, 0);
 
