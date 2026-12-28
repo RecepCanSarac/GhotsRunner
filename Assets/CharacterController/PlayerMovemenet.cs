@@ -18,10 +18,14 @@ public class PlayerMovemenet : MonoBehaviour
 
     [Header("Dash")]
     [SerializeField] float dashSpeed = 30f;
-    [SerializeField] float dashTime = .15f;
+    [SerializeField] float dashTime = .4f;
     [SerializeField] float dashCoolDown = 1.0f;
     private float coolDownTimer;
     Vector3 dashDirection;
+
+    [SerializeField] float normalFOV = 75f;
+    [SerializeField] float dashFOV = 100f;
+    private Camera playerCam;
 
     private float dashTimer;
     private CharacterController controller;
@@ -32,6 +36,7 @@ public class PlayerMovemenet : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         Cursor.lockState = CursorLockMode.Locked;
+        playerCam = cam.GetComponent<Camera>();
     }
 
     void Update()
@@ -44,6 +49,8 @@ public class PlayerMovemenet : MonoBehaviour
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
+
+        UpdateFOV();
     }
 
 
@@ -110,6 +117,14 @@ public class PlayerMovemenet : MonoBehaviour
         cam.localRotation = Quaternion.Euler(picth, 0, 0);
     }
 
-
-
+    private void UpdateFOV()
+    {
+        float target = normalFOV;
+        if (dashTimer > 0)
+        {
+            target = dashFOV;
+        }
+        float current = playerCam.fieldOfView;
+        playerCam.fieldOfView = Mathf.Lerp(current, target, 10 * Time.fixedDeltaTime);
+    }
 }
